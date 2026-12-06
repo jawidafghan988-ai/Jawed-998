@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,7 +46,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
@@ -59,7 +57,11 @@ import com.example.game.vfx.ParticleTone
 import com.example.game.vfx.VFXManager
 import com.example.ui.ArenaSnapshot
 import com.example.ui.GameUiState
-import com.example.ui.components.CyberHudIconButton
+import com.example.ui.components.LevelIndicator
+import com.example.ui.components.MinimalIconButton
+import com.example.ui.components.PinCounter
+import com.example.ui.components.ProgressIndicator
+import com.example.ui.components.ScoreIndicator
 import com.example.ui.theme.CyberColors
 import kotlin.math.PI
 import kotlin.math.cos
@@ -135,18 +137,19 @@ fun GameplayScreen(
     uiState.gameState == GameState.LEVEL_START ||
     uiState.gameState == GameState.PROJECTILE_IN_FLIGHT
 
+  val attachedCount = (uiState.totalRequiredPins - uiState.remainingPins).coerceAtLeast(0)
+  val levelProgress = (attachedCount.toFloat() / uiState.totalRequiredPins.coerceAtLeast(1)).coerceIn(0f, 1f)
+
   Box(
     modifier = Modifier
       .fillMaxSize()
       .background(CyberColors.Background)
       .windowInsetsPadding(WindowInsets.safeDrawing),
   ) {
-    Column(
-      modifier = Modifier.fillMaxSize(),
-    ) {
-      // TOP HUD SECTION (isolated from playfield touch events)
+    Column(modifier = Modifier.fillMaxSize()) {
       GameplayTopHud(
         uiState = uiState,
+        levelProgress = levelProgress,
         onToggleSound = onToggleSound,
         onPauseClick = onPauseClick,
       )
@@ -163,7 +166,6 @@ fun GameplayScreen(
               while (true) {
                 val event = awaitPointerEvent()
                 if (event.type == PointerEventType.Press) {
-                  // Single-press trigger on initial pointer down for instant arcade response
                   val anyNewlyPressed = event.changes.any { it.pressed && !it.previousPressed }
                   if (anyNewlyPressed) {
                     onShootTap()
@@ -184,7 +186,6 @@ fun GameplayScreen(
           )
         }
 
-        // Subtle first-shot guidance prompt for tutorials / clean attempts
         if (
           uiState.gameState == GameState.PLAYING &&
           uiState.remainingPins == uiState.totalRequiredPins &&
@@ -233,120 +234,83 @@ fun GameplayScreen(
 @Composable
 private fun GameplayTopHud(
   uiState: GameUiState,
+  levelProgress: Float,
   onToggleSound: () -> Unit,
   onPauseClick: () -> Unit,
 ) {
-  Row(
+  Column(
     modifier = Modifier
       .fillMaxWidth()
       .padding(horizontal = 16.dp, vertical = 10.dp),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
   ) {
-    // Left: Level & Difficulty Badge
-    Column {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-          text = stringResource(R.string.label_level_prefix, uiState.currentLevel),
-          style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-          color = CyberColors.PrimaryWhite,
-          modifier = Modifier.testTag("hud_level"),
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Surface(
-          shape = RoundedCornerShape(4.dp),
-          color = CyberColors.SecondaryBackground,
-          border = BorderStroke(1.dp, CyberColors.HairlineBorder),
-        ) {
-          Text(
-            text = uiState.difficultyTier.label,
-            style = MaterialTheme.typography.labelSmall,
-            color = CyberColors.AccentCyan,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-          )
-        }
-      }
-      Spacer(modifier = Modifier.height(2.dp))
-      Text(
-        text = stringResource(R.string.label_attempt, uiState.currentAttemptNumber),
-        style = MaterialTheme.typography.labelSmall,
-        color = CyberColors.MutedGray,
-      )
-    }
-
-    // Center: Score & Pins remaining
-    Surface(
-      shape = RoundedCornerShape(10.dp),
-      color = CyberColors.SecondaryBackground,
-      border = BorderStroke(1.dp, CyberColors.HairlineBorder),
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
     ) {
-      Row(
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+      LevelIndicator(
+        levelNumber = uiState.currentLevel,
+        difficultyTier = uiState.difficultyTier,
+        attemptNumber = uiState.currentAttemptNumber,
+      )
+
+      Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = CyberColors.SecondaryBackground,
+        border = BorderStroke(1.dp, CyberColors.HairlineBorder),
       ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-          Text(
-            text = stringResource(R.string.label_score),
-            style = MaterialTheme.typography.labelSmall,
-            color = CyberColors.MutedGray,
+        Row(
+          modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+          horizontalArrangement = Arrangement.spacedBy(14.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          ScoreIndicator(
+            label = stringResource(R.string.label_score),
+            score = uiState.currentAttemptScore,
+            valueTag = "hud_score",
           )
-          Text(
-            text = uiState.currentAttemptScore.toString(),
-            style = MaterialTheme.typography.labelLarge,
-            color = CyberColors.PrimaryWhite,
-            modifier = Modifier.testTag("hud_score"),
+          Box(
+            modifier = Modifier
+              .width(1.dp)
+              .height(24.dp)
+              .background(CyberColors.HairlineBorder),
+          )
+          PinCounter(remainingPins = uiState.remainingPins)
+        }
+      }
+
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MinimalIconButton(
+          onClick = onToggleSound,
+          testTag = "hud_sound_button",
+        ) {
+          Icon(
+            imageVector = if (uiState.settings.soundEffectsEnabled) {
+              Icons.AutoMirrored.Filled.VolumeUp
+            } else {
+              Icons.AutoMirrored.Filled.VolumeOff
+            },
+            contentDescription = stringResource(R.string.cd_sound_toggle),
+            tint = if (uiState.settings.soundEffectsEnabled) CyberColors.SecondaryWhite else CyberColors.MutedGray,
           )
         }
-        Box(
-          modifier = Modifier
-            .width(1.dp)
-            .height(24.dp)
-            .background(CyberColors.HairlineBorder),
-        )
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-          Text(
-            text = stringResource(R.string.label_pins_left),
-            style = MaterialTheme.typography.labelSmall,
-            color = CyberColors.MutedGray,
-          )
-          Text(
-            text = uiState.remainingPins.toString(),
-            style = MaterialTheme.typography.labelLarge,
-            color = CyberColors.AccentCyan,
-            modifier = Modifier.testTag("hud_pins_remaining"),
+        MinimalIconButton(
+          onClick = onPauseClick,
+          testTag = "pause_button",
+        ) {
+          Icon(
+            imageVector = Icons.Default.Pause,
+            contentDescription = stringResource(R.string.cd_pause_button),
+            tint = CyberColors.PrimaryWhite,
           )
         }
       }
     }
 
-    // Right: Sound quick toggle + Pause button
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      CyberHudIconButton(
-        onClick = onToggleSound,
-        testTag = "hud_sound_button",
-      ) {
-        Icon(
-          imageVector = if (uiState.settings.soundEffectsEnabled) {
-            Icons.AutoMirrored.Filled.VolumeUp
-          } else {
-            Icons.AutoMirrored.Filled.VolumeOff
-          },
-          contentDescription = stringResource(R.string.cd_sound_toggle),
-          tint = if (uiState.settings.soundEffectsEnabled) CyberColors.SecondaryWhite else CyberColors.MutedGray,
-        )
-      }
-      CyberHudIconButton(
-        onClick = onPauseClick,
-        testTag = "pause_button",
-      ) {
-        Icon(
-          imageVector = Icons.Default.Pause,
-          contentDescription = stringResource(R.string.cd_pause_button),
-          tint = CyberColors.PrimaryWhite,
-        )
-      }
-    }
+    ProgressIndicator(
+      progress = levelProgress,
+      modifier = Modifier.padding(top = 10.dp),
+    )
   }
 }
 
@@ -357,7 +321,6 @@ private fun DrawScope.drawGameplayArena(
   coreNumberPaint: Paint,
   pinNumberPaint: Paint,
 ) {
-  // Compute resolution-independent scale preserving true circular geometry on all aspect ratios
   val unitPx = min(size.width * 0.145f, size.height * 0.102f)
   val centerX = size.width * 0.5f
   val centerY = size.height * 0.38f
@@ -371,7 +334,6 @@ private fun DrawScope.drawGameplayArena(
   val headRadiusPx = GameConfig.PIN_HEAD_RADIUS * unitPx
   val shaftStrokePx = (GameConfig.PIN_SHAFT_HALF_WIDTH * 2f * unitPx).coerceAtLeast(1.8.dp.toPx())
 
-  // 1. Subtle outer orbital reference ring & vertical guide line
   drawCircle(
     color = CyberColors.HairlineBorder.copy(alpha = 0.7f),
     radius = outerTrackRadiusPx,
@@ -385,23 +347,21 @@ private fun DrawScope.drawGameplayArena(
     strokeWidth = 1.dp.toPx(),
   )
 
-  // 2. Subtle rotation direction indicator arc hugging the core
   if (!reducedVfx) {
     val dirArcRadius = coreRadiusPx * 1.24f
     val isCw = snapshot.angularVelocityDegPerSec >= 0f
     val arcStart = snapshot.circleAngleDeg + if (isCw) 0f else -52f
     drawArc(
-      color = CyberColors.AccentCyan.copy(alpha = 0.35f),
+      color = CyberColors.AccentCyan.copy(alpha = 0.38f),
       startAngle = arcStart,
       sweepAngle = 52f,
       useCenter = false,
       topLeft = Offset(centerX - dirArcRadius, centerY - dirArcRadius),
       size = Size(dirArcRadius * 2f, dirArcRadius * 2f),
-      style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round),
+      style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round),
     )
   }
 
-  // 3. Draw attached pins rotating with the circle
   for (pin in snapshot.attachedPins) {
     val worldAngleDeg = AngleMath.normalizeAngle(snapshot.circleAngleDeg + pin.localAngleDeg)
     val rad = worldAngleDeg * (PI.toFloat() / 180f)
@@ -449,7 +409,6 @@ private fun DrawScope.drawGameplayArena(
         paint = pinNumberPaint,
       )
     } else {
-      // Pre-attached obstacle pin inner ring marker
       drawCircle(
         color = CyberColors.Background,
         radius = headRadiusPx * 0.35f,
@@ -458,7 +417,6 @@ private fun DrawScope.drawGameplayArena(
     }
   }
 
-  // 4. Draw active flying projectile (if any)
   snapshot.activeProjectile?.let { proj ->
     val tipOffset = toScreen(0f, proj.tipY)
     val headOffset = toScreen(0f, proj.tipY + GameConfig.PIN_LENGTH)
@@ -486,7 +444,6 @@ private fun DrawScope.drawGameplayArena(
     )
   }
 
-  // 5. Draw central rotating circle + completion progress arc
   val isGameOver = snapshot.gameState == GameState.GAME_OVER
   val isComplete = snapshot.gameState == GameState.LEVEL_COMPLETED
   val pulseScale = 1f + snapshot.corePulse * 0.045f
@@ -511,7 +468,6 @@ private fun DrawScope.drawGameplayArena(
     center = Offset(centerX, centerY),
   )
 
-  // Inner progress rim showing how many required pins are attached
   val attachedPlayerCount = (snapshot.totalRequiredPins - snapshot.remainingPins).coerceAtLeast(0)
   val completionRatio = (attachedPlayerCount.toFloat() / snapshot.totalRequiredPins.coerceAtLeast(1)).coerceIn(0f, 1f)
   val progressRadius = effectiveCoreRadius * 0.82f
@@ -533,7 +489,6 @@ private fun DrawScope.drawGameplayArena(
     )
   }
 
-  // Level number inside core
   drawCenteredNumber(
     text = "%02d".format(snapshot.levelNumber),
     center = Offset(centerX, centerY),
@@ -542,7 +497,6 @@ private fun DrawScope.drawGameplayArena(
     paint = coreNumberPaint,
   )
 
-  // 6. Pooled VFX rings and particles
   for (ring in vfxManager.rings) {
     if (!ring.active) continue
     val progress = (ring.ageSec / ring.lifetimeSec).coerceIn(0f, 1f)
@@ -577,13 +531,11 @@ private fun DrawScope.drawGameplayArena(
     )
   }
 
-  // 7. Bottom Launcher & Pin Queue
   if (snapshot.remainingPins > 0 && snapshot.gameState != GameState.GAME_OVER) {
     val launcherStartY = centerY + GameConfig.LAUNCHER_TIP_Y * unitPx
     val poisedHeadCenter = Offset(centerX, launcherStartY + headRadiusPx * 1.1f)
     val queueSpacingPx = headRadiusPx * 2.55f
 
-    // Subtle poised launcher reticle
     drawCircle(
       color = CyberColors.AccentCyan.copy(alpha = 0.28f),
       radius = headRadiusPx * 1.45f,

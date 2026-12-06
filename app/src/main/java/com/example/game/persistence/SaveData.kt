@@ -18,5 +18,6 @@ data class SaveData(
   val totalSuccessfulAttachments: Int = 0,
   val totalFailedAttempts: Int = 0,
   val totalCompletedLevels: Int = 0,
+  val hasSeenIntro: Boolean = false,
   val settings: GameSettings = GameSettings(),
 )

@@ -24,6 +24,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.game.engine.GameState
 import com.example.ui.GameViewModel
+import com.example.ui.screens.AboutScreen
+import com.example.ui.screens.CinematicIntroScreen
 import com.example.ui.screens.GameplayScreen
 import com.example.ui.screens.LevelSelectScreen
 import com.example.ui.screens.MainMenuScreen
@@ -52,9 +54,11 @@ class MainActivity : ComponentActivity() {
 
 private enum class ActiveScreen {
   INITIALIZING,
+  INTRO,
   MAIN_MENU,
   LEVEL_SELECT,
   SETTINGS,
+  ABOUT,
   GAMEPLAY,
 }
 
@@ -79,9 +83,11 @@ fun AARotationApp(viewModel: GameViewModel) {
 
   val screen = when (uiState.gameState) {
     GameState.INITIALIZING -> ActiveScreen.INITIALIZING
+    GameState.INTRO -> ActiveScreen.INTRO
     GameState.MAIN_MENU -> ActiveScreen.MAIN_MENU
     GameState.LEVEL_SELECT -> ActiveScreen.LEVEL_SELECT
     GameState.SETTINGS -> ActiveScreen.SETTINGS
+    GameState.ABOUT -> ActiveScreen.ABOUT
     GameState.LEVEL_START,
     GameState.PLAYING,
     GameState.PROJECTILE_IN_FLIGHT,
@@ -92,7 +98,7 @@ fun AARotationApp(viewModel: GameViewModel) {
 
   Crossfade(
     targetState = screen,
-    animationSpec = tween(durationMillis = 180),
+    animationSpec = tween(durationMillis = 200),
     label = "screen_transition",
   ) { active ->
     when (active) {
@@ -107,12 +113,23 @@ fun AARotationApp(viewModel: GameViewModel) {
         }
       }
 
+      ActiveScreen.INTRO -> {
+        CinematicIntroScreen(
+          isFirstLaunch = uiState.isFirstLaunchIntro,
+          reducedVfx = uiState.settings.reducedVfx,
+          onRevealCue = viewModel::onIntroRevealCue,
+          onSkip = viewModel::skipIntro,
+          onComplete = viewModel::completeIntro,
+        )
+      }
+
       ActiveScreen.MAIN_MENU -> {
         MainMenuScreen(
           uiState = uiState,
           onPlayClick = viewModel::playCurrentLevel,
           onLevelsClick = viewModel::openLevelSelect,
           onSettingsClick = viewModel::openSettings,
+          onAboutClick = viewModel::openAbout,
           onToggleSound = viewModel::toggleSoundQuick,
         )
       }
@@ -129,6 +146,7 @@ fun AARotationApp(viewModel: GameViewModel) {
         SettingsScreen(
           uiState = uiState,
           onBack = viewModel::navigateBack,
+          onOpenAbout = viewModel::openAbout,
           onSoundEffectsChanged = viewModel::setSoundEffectsEnabled,
           onSoundVolumeChanged = viewModel::setSoundVolume,
           onAmbientAudioChanged = viewModel::setAmbientAudioEnabled,
@@ -138,6 +156,12 @@ fun AARotationApp(viewModel: GameViewModel) {
           onRequestReset = viewModel::requestResetConfirmation,
           onDismissReset = viewModel::dismissResetConfirmation,
           onConfirmReset = viewModel::confirmResetProgression,
+        )
+      }
+
+      ActiveScreen.ABOUT -> {
+        AboutScreen(
+          onBack = viewModel::navigateBack,
         )
       }
 

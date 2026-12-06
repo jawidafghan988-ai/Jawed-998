@@ -21,22 +21,21 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.GameUiState
-import com.example.ui.components.CyberPrimaryButton
-import com.example.ui.components.CyberSecondaryButton
+import com.example.ui.components.BamikWordmark
+import com.example.ui.components.PrimaryActionButton
+import com.example.ui.components.SecondaryActionButton
+import com.example.ui.components.SettingsRow
 import com.example.ui.theme.CyberColors
 
 @Composable
@@ -54,9 +53,9 @@ fun PauseOverlay(
         imageVector = Icons.Default.Pause,
         contentDescription = null,
         tint = CyberColors.AccentCyan,
-        modifier = Modifier.size(32.dp),
+        modifier = Modifier.size(30.dp),
       )
-      Spacer(modifier = Modifier.height(8.dp))
+      Spacer(modifier = Modifier.height(6.dp))
       Text(
         text = stringResource(R.string.title_paused),
         style = MaterialTheme.typography.headlineLarge,
@@ -68,24 +67,28 @@ fun PauseOverlay(
         color = CyberColors.MutedGray,
       )
 
-      Spacer(modifier = Modifier.height(18.dp))
+      Spacer(modifier = Modifier.height(16.dp))
 
-      // Inline quick sound & haptics controls inside pause menu
       Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(10.dp),
         color = CyberColors.Background,
         border = BorderStroke(1.dp, CyberColors.HairlineBorder),
       ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-          QuickToggleRow(
-            label = stringResource(R.string.setting_sound_effects),
+        Column(
+          modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          SettingsRow(
+            title = stringResource(R.string.setting_sound_effects),
+            subtitle = stringResource(R.string.label_sound_on),
             checked = uiState.settings.soundEffectsEnabled,
             onCheckedChange = onToggleSound,
             testTag = "pause_sound_switch",
           )
-          QuickToggleRow(
-            label = stringResource(R.string.setting_haptics),
+          SettingsRow(
+            title = stringResource(R.string.setting_haptics),
+            subtitle = stringResource(R.string.setting_haptics_desc),
             checked = uiState.settings.hapticsEnabled,
             onCheckedChange = onToggleHaptics,
             testTag = "pause_haptics_switch",
@@ -93,25 +96,27 @@ fun PauseOverlay(
         }
       }
 
-      Spacer(modifier = Modifier.height(18.dp))
+      Spacer(modifier = Modifier.height(16.dp))
 
-      CyberPrimaryButton(
+      PrimaryActionButton(
         text = stringResource(R.string.action_resume),
         onClick = onResume,
         testTag = "resume_button",
       )
       Spacer(modifier = Modifier.height(10.dp))
-      CyberSecondaryButton(
+      SecondaryActionButton(
         text = stringResource(R.string.action_restart),
         onClick = onRestart,
         testTag = "pause_restart_button",
       )
       Spacer(modifier = Modifier.height(10.dp))
-      CyberSecondaryButton(
+      SecondaryActionButton(
         text = stringResource(R.string.action_main_menu),
         onClick = onMainMenu,
         testTag = "pause_main_menu_button",
       )
+      Spacer(modifier = Modifier.height(14.dp))
+      BamikWordmark(logoSize = 18.dp, showSubline = false)
     }
   }
 }
@@ -157,14 +162,14 @@ fun GameOverOverlay(
 
       Spacer(modifier = Modifier.height(20.dp))
 
-      CyberPrimaryButton(
+      PrimaryActionButton(
         text = stringResource(R.string.action_restart),
         onClick = onRestart,
         testTag = "gameover_restart_button",
         accentColor = CyberColors.FailureRed,
       )
       Spacer(modifier = Modifier.height(10.dp))
-      CyberSecondaryButton(
+      SecondaryActionButton(
         text = stringResource(R.string.action_main_menu),
         onClick = onMainMenu,
         testTag = "gameover_main_menu_button",
@@ -213,7 +218,7 @@ fun LevelCompleteOverlay(
 
       Spacer(modifier = Modifier.height(20.dp))
 
-      CyberPrimaryButton(
+      PrimaryActionButton(
         text = stringResource(R.string.action_next_level),
         onClick = onNextLevel,
         testTag = "next_level_button",
@@ -223,13 +228,13 @@ fun LevelCompleteOverlay(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        CyberSecondaryButton(
+        SecondaryActionButton(
           text = stringResource(R.string.action_replay),
           onClick = onReplay,
           testTag = "replay_button",
           modifier = Modifier.weight(1f),
         )
-        CyberSecondaryButton(
+        SecondaryActionButton(
           text = stringResource(R.string.action_main_menu),
           onClick = onMainMenu,
           testTag = "complete_main_menu_button",
@@ -245,8 +250,7 @@ private fun OverlayScrim(content: @Composable () -> Unit) {
   Box(
     modifier = Modifier
       .fillMaxSize()
-      .background(CyberColors.Background.copy(alpha = 0.84f))
-      // Consume pointer events so background gameplay never receives stray touches under overlays
+      .background(CyberColors.Background.copy(alpha = 0.86f))
       .pointerInput(Unit) {
         awaitPointerEventScope {
           while (true) {
@@ -275,7 +279,7 @@ private fun OverlayCard(
     border = BorderStroke(1.dp, borderColor),
   ) {
     Column(
-      modifier = Modifier.padding(24.dp),
+      modifier = Modifier.padding(22.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       content()
@@ -330,38 +334,5 @@ private fun ResultMetricsBox(
         )
       }
     }
-  }
-}
-
-@Composable
-private fun QuickToggleRow(
-  label: String,
-  checked: Boolean,
-  onCheckedChange: (Boolean) -> Unit,
-  testTag: String,
-) {
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(vertical = 2.dp),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Text(
-      text = label,
-      style = MaterialTheme.typography.bodyMedium,
-      color = CyberColors.SecondaryWhite,
-    )
-    Switch(
-      checked = checked,
-      onCheckedChange = onCheckedChange,
-      modifier = Modifier.testTag(testTag),
-      colors = SwitchDefaults.colors(
-        checkedThumbColor = CyberColors.Background,
-        checkedTrackColor = CyberColors.AccentCyan,
-        uncheckedThumbColor = CyberColors.MutedGray,
-        uncheckedTrackColor = CyberColors.ElevatedSurface,
-      ),
-    )
   }
 }

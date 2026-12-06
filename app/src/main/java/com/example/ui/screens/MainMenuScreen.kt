@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -24,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -39,10 +39,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.GameUiState
-import com.example.ui.components.CyberHudIconButton
-import com.example.ui.components.CyberPrimaryButton
-import com.example.ui.components.CyberSecondaryButton
+import com.example.ui.components.BamikWordmark
+import com.example.ui.components.BrandFooter
+import com.example.ui.components.GameTitle
 import com.example.ui.components.MainMenuOrbitalEmblem
+import com.example.ui.components.MinimalIconButton
+import com.example.ui.components.PrimaryActionButton
+import com.example.ui.components.SecondaryActionButton
 import com.example.ui.theme.CyberColors
 
 @Composable
@@ -51,6 +54,7 @@ fun MainMenuScreen(
   onPlayClick: () -> Unit,
   onLevelsClick: () -> Unit,
   onSettingsClick: () -> Unit,
+  onAboutClick: () -> Unit,
   onToggleSound: () -> Unit,
 ) {
   BoxWithConstraints(
@@ -61,9 +65,9 @@ fun MainMenuScreen(
       .padding(horizontal = 24.dp, vertical = 14.dp),
     contentAlignment = Alignment.Center,
   ) {
-    val compactHeight = maxHeight < 580.dp
-    val emblemSize: Dp = if (compactHeight) 116.dp else 196.dp
-    val titleSize = if (compactHeight) 46.sp else 60.sp
+    val compactHeight = maxHeight < 600.dp
+    val emblemSize: Dp = if (compactHeight) 114.dp else 172.dp
+    val titleSize = if (compactHeight) 46.sp else 58.sp
 
     Column(
       modifier = Modifier
@@ -73,87 +77,60 @@ fun MainMenuScreen(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.SpaceBetween,
     ) {
-      // Top bar: sound status pill + quick toggle
+      // TOP: BAMIK studio identity + About & Sound controls
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Surface(
-          shape = RoundedCornerShape(8.dp),
-          color = CyberColors.SecondaryBackground,
-          border = BorderStroke(1.dp, CyberColors.HairlineBorder),
-          modifier = Modifier.testTag("sound_status_badge"),
+        BamikWordmark(logoSize = 24.dp, showSubline = false)
+
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.CenterVertically,
         ) {
-          Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+          MinimalIconButton(
+            onClick = onAboutClick,
+            testTag = "menu_about_button",
           ) {
-            Box(
-              modifier = Modifier
-                .size(7.dp)
-                .background(
-                  color = if (uiState.settings.soundEffectsEnabled) CyberColors.AccentCyan else CyberColors.MutedGray,
-                  shape = RoundedCornerShape(50),
-                ),
+            Icon(
+              imageVector = Icons.Outlined.Info,
+              contentDescription = stringResource(R.string.cd_about_button),
+              tint = CyberColors.SecondaryWhite,
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-              text = if (uiState.settings.soundEffectsEnabled) {
-                stringResource(R.string.label_sound_on)
+          }
+
+          MinimalIconButton(
+            onClick = onToggleSound,
+            testTag = "menu_sound_toggle",
+          ) {
+            Icon(
+              imageVector = if (uiState.settings.soundEffectsEnabled) {
+                Icons.AutoMirrored.Filled.VolumeUp
               } else {
-                stringResource(R.string.label_sound_off)
+                Icons.AutoMirrored.Filled.VolumeOff
               },
-              style = MaterialTheme.typography.labelSmall,
-              color = if (uiState.settings.soundEffectsEnabled) CyberColors.SecondaryWhite else CyberColors.MutedGray,
+              contentDescription = stringResource(R.string.cd_sound_toggle),
+              tint = if (uiState.settings.soundEffectsEnabled) CyberColors.AccentCyan else CyberColors.MutedGray,
             )
           }
         }
-
-        CyberHudIconButton(
-          onClick = onToggleSound,
-          testTag = "menu_sound_toggle",
-        ) {
-          Icon(
-            imageVector = if (uiState.settings.soundEffectsEnabled) {
-              Icons.AutoMirrored.Filled.VolumeUp
-            } else {
-              Icons.AutoMirrored.Filled.VolumeOff
-            },
-            contentDescription = stringResource(R.string.cd_sound_toggle),
-            tint = if (uiState.settings.soundEffectsEnabled) CyberColors.AccentCyan else CyberColors.MutedGray,
-          )
-        }
       }
 
-      // Hero section: rotating emblem + geometric title
+      // CENTER: AA — THE ROTATION + Animated Orbital Emblem below
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(vertical = if (compactHeight) 8.dp else 16.dp),
+        modifier = Modifier.padding(vertical = if (compactHeight) 8.dp else 14.dp),
       ) {
+        GameTitle(aaFontSize = titleSize)
+        Spacer(modifier = Modifier.height(if (compactHeight) 10.dp else 18.dp))
         MainMenuOrbitalEmblem(
           emblemSize = emblemSize,
           reducedVfx = uiState.settings.reducedVfx,
         )
-        Spacer(modifier = Modifier.height(if (compactHeight) 6.dp else 12.dp))
-        Text(
-          text = stringResource(R.string.title_aa),
-          style = MaterialTheme.typography.displayLarge.copy(
-            fontSize = titleSize,
-            lineHeight = titleSize,
-            letterSpacing = 6.sp,
-          ),
-          color = CyberColors.PrimaryWhite,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-          text = stringResource(R.string.title_subtitle),
-          style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 4.sp),
-          color = CyberColors.AccentCyan,
-        )
       }
 
-      // Progression summary & navigation actions
+      // ACTIONS & PROGRESSION SUMMARY + BOTTOM SIGNATURE
       Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -213,7 +190,7 @@ fun MainMenuScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        CyberPrimaryButton(
+        PrimaryActionButton(
           text = stringResource(R.string.action_play),
           onClick = onPlayClick,
           testTag = "play_button",
@@ -225,20 +202,22 @@ fun MainMenuScreen(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-          CyberSecondaryButton(
+          SecondaryActionButton(
             text = stringResource(R.string.action_levels),
             onClick = onLevelsClick,
             testTag = "levels_button",
             modifier = Modifier.weight(1f),
           )
-          CyberSecondaryButton(
+          SecondaryActionButton(
             text = stringResource(R.string.action_settings),
             onClick = onSettingsClick,
             testTag = "settings_button",
             modifier = Modifier.weight(1f),
           )
         }
-        Spacer(modifier = Modifier.height(6.dp))
+
+        Spacer(modifier = Modifier.height(if (compactHeight) 10.dp else 14.dp))
+        BrandFooter()
       }
     }
   }

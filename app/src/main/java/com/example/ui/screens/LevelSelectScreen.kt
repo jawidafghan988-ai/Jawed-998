@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -42,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.game.config.GameConfig
 import com.example.ui.GameUiState
-import com.example.ui.components.CyberHudIconButton
+import com.example.ui.components.MinimalIconButton
 import com.example.ui.theme.CyberColors
 
 @Composable
@@ -78,7 +78,6 @@ fun LevelSelectScreen(
         .widthIn(max = 600.dp)
         .padding(horizontal = 20.dp),
     ) {
-      // Top navigation bar
       Row(
         modifier = Modifier
           .fillMaxWidth()
@@ -87,7 +86,7 @@ fun LevelSelectScreen(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-          CyberHudIconButton(
+          MinimalIconButton(
             onClick = onBack,
             testTag = "level_select_back_button",
           ) {
@@ -159,9 +158,9 @@ private fun LevelTile(
   }
   val borderColor = when {
     isCurrent -> CyberColors.AccentCyan
-    isCompleted -> CyberColors.AccentCyan.copy(alpha = 0.5f)
+    isCompleted -> CyberColors.AccentCyan.copy(alpha = 0.55f)
     isUnlocked -> CyberColors.HairlineBorder
-    else -> CyberColors.HairlineBorder.copy(alpha = 0.5f)
+    else -> CyberColors.HairlineBorder.copy(alpha = 0.45f)
   }
   val textColor = when {
     isCurrent -> CyberColors.AccentCyan
@@ -179,7 +178,7 @@ private fun LevelTile(
       .aspectRatio(1f)
       .minimumInteractiveComponentSize()
       .clip(RoundedCornerShape(10.dp))
-      .clickable(enabled = isUnlocked, onClick = onClick)
+      .clickable(enabled = isUnlocked, role = Role.Button, onClick = onClick)
       .testTag("level_tile_$levelNumber")
       .semantics { contentDescription = accessibilityLabel },
     shape = RoundedCornerShape(10.dp),

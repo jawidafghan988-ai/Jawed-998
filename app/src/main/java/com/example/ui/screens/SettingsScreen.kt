@@ -22,33 +22,38 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.R
 import com.example.ui.GameUiState
-import com.example.ui.components.CyberHudIconButton
-import com.example.ui.components.CyberSecondaryButton
+import com.example.ui.components.BamikWordmark
+import com.example.ui.components.MinimalIconButton
+import com.example.ui.components.PremiumDialog
+import com.example.ui.components.SecondaryActionButton
+import com.example.ui.components.SectionHeader
+import com.example.ui.components.SettingsActionRow
+import com.example.ui.components.SettingsRow
 import com.example.ui.theme.CyberColors
 
 @Composable
 fun SettingsScreen(
   uiState: GameUiState,
   onBack: () -> Unit,
+  onOpenAbout: () -> Unit,
   onSoundEffectsChanged: (Boolean) -> Unit,
   onSoundVolumeChanged: (Float) -> Unit,
   onAmbientAudioChanged: (Boolean) -> Unit,
@@ -79,14 +84,13 @@ fun SettingsScreen(
         .widthIn(max = 560.dp)
         .padding(horizontal = 20.dp),
     ) {
-      // Header
       Row(
         modifier = Modifier
           .fillMaxWidth()
           .padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        CyberHudIconButton(
+        MinimalIconButton(
           onClick = onBack,
           testTag = "settings_back_button",
         ) {
@@ -112,9 +116,10 @@ fun SettingsScreen(
           .padding(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        // Sound Effects + Volume
+        SectionHeader(title = stringResource(R.string.section_audio))
+
         SettingsCard {
-          SettingsToggleRow(
+          SettingsRow(
             title = stringResource(R.string.setting_sound_effects),
             subtitle = stringResource(R.string.setting_sound_effects_desc),
             checked = settings.soundEffectsEnabled,
@@ -130,11 +135,15 @@ fun SettingsScreen(
               testTag = "settings_sound_volume",
             )
           }
-        }
-
-        // Ambient Audio + Volume
-        SettingsCard {
-          SettingsToggleRow(
+          Spacer(modifier = Modifier.height(10.dp))
+          Box(
+            modifier = Modifier
+              .fillMaxWidth()
+              .height(1.dp)
+              .background(CyberColors.HairlineBorder),
+          )
+          Spacer(modifier = Modifier.height(10.dp))
+          SettingsRow(
             title = stringResource(R.string.setting_ambient_audio),
             subtitle = stringResource(R.string.setting_ambient_audio_desc),
             checked = settings.ambientAudioEnabled,
@@ -152,9 +161,10 @@ fun SettingsScreen(
           }
         }
 
-        // Haptics + Reduced VFX
+        SectionHeader(title = stringResource(R.string.section_feedback))
+
         SettingsCard {
-          SettingsToggleRow(
+          SettingsRow(
             title = stringResource(R.string.setting_haptics),
             subtitle = stringResource(R.string.setting_haptics_desc),
             checked = settings.hapticsEnabled,
@@ -169,7 +179,7 @@ fun SettingsScreen(
               .background(CyberColors.HairlineBorder),
           )
           Spacer(modifier = Modifier.height(10.dp))
-          SettingsToggleRow(
+          SettingsRow(
             title = stringResource(R.string.setting_reduced_vfx),
             subtitle = stringResource(R.string.setting_reduced_vfx_desc),
             checked = settings.reducedVfx,
@@ -178,7 +188,8 @@ fun SettingsScreen(
           )
         }
 
-        // Lifetime Stats
+        SectionHeader(title = stringResource(R.string.section_statistics))
+
         SettingsCard {
           Row(
             modifier = Modifier.fillMaxWidth(),
@@ -199,7 +210,64 @@ fun SettingsScreen(
           }
         }
 
-        // Reset Progression with confirmation
+        SectionHeader(title = stringResource(R.string.section_about_studio))
+
+        SettingsCard {
+          SettingsActionRow(
+            title = stringResource(R.string.setting_about_game),
+            subtitle = stringResource(R.string.setting_about_game_desc),
+            onClick = onOpenAbout,
+            testTag = "settings_about_row",
+            trailing = {
+              Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = CyberColors.MutedGray,
+              )
+            },
+          )
+          Spacer(modifier = Modifier.height(10.dp))
+          Box(
+            modifier = Modifier
+              .fillMaxWidth()
+              .height(1.dp)
+              .background(CyberColors.HairlineBorder),
+          )
+          Spacer(modifier = Modifier.height(12.dp))
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Column {
+              Text(
+                text = "${stringResource(R.string.title_aa)} — ${stringResource(R.string.title_subtitle)}",
+                style = MaterialTheme.typography.labelMedium,
+                color = CyberColors.PrimaryWhite,
+              )
+              Spacer(modifier = Modifier.height(2.dp))
+              Text(
+                text = "${stringResource(R.string.brand_created_by_jawed)} · ${stringResource(R.string.brand_a_bamik_game)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = CyberColors.MetallicAccent,
+              )
+              Spacer(modifier = Modifier.height(2.dp))
+              Text(
+                text = stringResource(
+                  R.string.about_version_format,
+                  BuildConfig.VERSION_NAME,
+                  BuildConfig.VERSION_CODE,
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = CyberColors.MutedGray,
+              )
+            }
+            BamikWordmark(logoSize = 20.dp, showSubline = false)
+          }
+        }
+
+        SectionHeader(title = stringResource(R.string.section_data))
+
         SettingsCard(borderColor = CyberColors.FailureRed.copy(alpha = 0.45f)) {
           Text(
             text = stringResource(R.string.setting_reset_progress),
@@ -213,7 +281,7 @@ fun SettingsScreen(
             color = CyberColors.MutedGray,
           )
           Spacer(modifier = Modifier.height(12.dp))
-          CyberSecondaryButton(
+          SecondaryActionButton(
             text = stringResource(R.string.setting_reset_progress).uppercase(),
             onClick = onRequestReset,
             testTag = "reset_progress_button",
@@ -226,54 +294,43 @@ fun SettingsScreen(
   }
 
   if (uiState.showResetConfirmation) {
-    AlertDialog(
+    PremiumDialog(
+      title = stringResource(R.string.dialog_reset_title),
       onDismissRequest = onDismissReset,
-      containerColor = CyberColors.SecondaryBackground,
-      titleContentColor = CyberColors.PrimaryWhite,
-      textContentColor = CyberColors.SecondaryWhite,
-      title = {
-        Text(
-          text = stringResource(R.string.dialog_reset_title),
-          style = MaterialTheme.typography.titleLarge,
-        )
-      },
-      text = {
-        Text(
-          text = stringResource(R.string.dialog_reset_message),
-          style = MaterialTheme.typography.bodyMedium,
-        )
-      },
-      confirmButton = {
-        TextButton(
-          onClick = onConfirmReset,
-          modifier = Modifier.testTag("confirm_reset_button"),
-        ) {
-          Text(
-            text = stringResource(R.string.dialog_confirm_reset),
-            color = CyberColors.FailureRed,
-            style = MaterialTheme.typography.labelLarge,
-          )
-        }
-      },
-      dismissButton = {
-        TextButton(
+      borderColor = CyberColors.FailureRed.copy(alpha = 0.6f),
+    ) {
+      Text(
+        text = stringResource(R.string.dialog_reset_message),
+        style = MaterialTheme.typography.bodyMedium,
+        color = CyberColors.SecondaryWhite,
+      )
+      Spacer(modifier = Modifier.height(18.dp))
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        SecondaryActionButton(
+          text = stringResource(R.string.dialog_cancel),
           onClick = onDismissReset,
-          modifier = Modifier.testTag("cancel_reset_button"),
-        ) {
-          Text(
-            text = stringResource(R.string.dialog_cancel),
-            color = CyberColors.SecondaryWhite,
-            style = MaterialTheme.typography.labelLarge,
-          )
-        }
-      },
-    )
+          testTag = "cancel_reset_button",
+          modifier = Modifier.weight(1f),
+        )
+        SecondaryActionButton(
+          text = stringResource(R.string.dialog_confirm_reset),
+          onClick = onConfirmReset,
+          testTag = "confirm_reset_button",
+          borderColor = CyberColors.FailureRed,
+          textColor = CyberColors.FailureRed,
+          modifier = Modifier.weight(1f),
+        )
+      }
+    }
   }
 }
 
 @Composable
 private fun SettingsCard(
-  borderColor: androidx.compose.ui.graphics.Color = CyberColors.HairlineBorder,
+  borderColor: Color = CyberColors.HairlineBorder,
   content: @Composable () -> Unit,
 ) {
   Surface(
@@ -285,46 +342,6 @@ private fun SettingsCard(
     Column(modifier = Modifier.padding(16.dp)) {
       content()
     }
-  }
-}
-
-@Composable
-private fun SettingsToggleRow(
-  title: String,
-  subtitle: String,
-  checked: Boolean,
-  onCheckedChange: (Boolean) -> Unit,
-  testTag: String,
-) {
-  Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-      Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        color = CyberColors.PrimaryWhite,
-      )
-      Spacer(modifier = Modifier.height(2.dp))
-      Text(
-        text = subtitle,
-        style = MaterialTheme.typography.bodyMedium,
-        color = CyberColors.MutedGray,
-      )
-    }
-    Switch(
-      checked = checked,
-      onCheckedChange = onCheckedChange,
-      modifier = Modifier.testTag(testTag),
-      colors = SwitchDefaults.colors(
-        checkedThumbColor = CyberColors.Background,
-        checkedTrackColor = CyberColors.AccentCyan,
-        uncheckedThumbColor = CyberColors.MutedGray,
-        uncheckedTrackColor = CyberColors.ElevatedSurface,
-      ),
-    )
   }
 }
 

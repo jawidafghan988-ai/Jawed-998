@@ -15,6 +15,9 @@ class GameStateManager(
   var stateBeforeSettings: GameState = GameState.MAIN_MENU
     private set
 
+  var stateBeforeAbout: GameState = GameState.SETTINGS
+    private set
+
   fun canShoot(): Boolean = currentState == GameState.PLAYING
 
   fun isSimulationActive(): Boolean =
@@ -28,6 +31,18 @@ class GameStateManager(
     currentState == GameState.PLAYING ||
       currentState == GameState.PROJECTILE_IN_FLIGHT ||
       currentState == GameState.LEVEL_START
+
+  fun transitionToIntro(): Boolean {
+    if (currentState != GameState.INITIALIZING) return false
+    currentState = GameState.INTRO
+    return true
+  }
+
+  fun finishIntro(): Boolean {
+    if (currentState != GameState.INTRO && currentState != GameState.INITIALIZING) return false
+    currentState = GameState.MAIN_MENU
+    return true
+  }
 
   fun transitionToMainMenu(): Boolean {
     if (currentState == GameState.MAIN_MENU) return false
@@ -61,6 +76,21 @@ class GameStateManager(
   fun exitSettings(): GameState {
     if (currentState != GameState.SETTINGS) return currentState
     currentState = stateBeforeSettings
+    return currentState
+  }
+
+  fun transitionToAbout(): Boolean {
+    if (currentState != GameState.MAIN_MENU && currentState != GameState.SETTINGS) {
+      return false
+    }
+    stateBeforeAbout = currentState
+    currentState = GameState.ABOUT
+    return true
+  }
+
+  fun exitAbout(): GameState {
+    if (currentState != GameState.ABOUT) return currentState
+    currentState = stateBeforeAbout
     return currentState
   }
 

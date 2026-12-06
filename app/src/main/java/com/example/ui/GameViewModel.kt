@@ -33,6 +33,8 @@ import kotlinx.coroutines.launch
 
 data class GameUiState(
   val gameState: GameState = GameState.INITIALIZING,
+  val isFirstLaunchIntro: Boolean = true,
+  val hasSeenIntro: Boolean = false,
   val currentLevel: Int = 1,
   val highestUnlockedLevel: Int = 1,
   val completedLevels: Set<Int> = emptySet(),
@@ -75,6 +77,7 @@ class GameViewModel(
   private val settingsManager = SettingsManager()
   private var saveData = SaveData()
   private var isTransitioningLevel = false
+  private var isFirstLaunchIntroSession = true
 
   val controller: GameplayController = GameplayController(
     onEvent = ::handleGameplayEvent,
@@ -83,10 +86,6 @@ class GameViewModel(
   private val _uiState = MutableStateFlow(GameUiState())
   val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
 
-  /**
-   * High-frequency frame counter read directly inside Canvas draw scope to avoid recomposition
-   * overhead at 60/120fps.
-   */
   var frameVersion by mutableLongStateOf(0L)
     private set
 
@@ -94,6 +93,7 @@ class GameViewModel(
     viewModelScope.launch {
       val loaded = saveManager.load()
       saveData = loaded
+      isFirstLaunchIntroSession = !loaded.hasSeenIntro
       settingsManager.update(loaded.settings)
       controller.scoreManager.loadPersistedStats(
         overallBest = loaded.overallBestScore,
@@ -104,13 +104,12 @@ class GameViewModel(
       )
       controller.vfxManager.reducedVfx = loaded.settings.reducedVfx
       applyAudioAndHapticSettings(loaded.settings)
-      controller.stateManager.transitionToMainMenu()
+      controller.stateManager.transitionToIntro()
       syncUiState()
     }
   }
 
   fun currentSnapshot(): ArenaSnapshot {
-    // Read frameVersion so Compose DrawScope subscribes to frame ticks cleanly
     @Suppress("UNUSED_VARIABLE")
     val tick = frameVersion
     return ArenaSnapshot(
@@ -124,6 +123,29 @@ class GameViewModel(
       levelNumber = controller.activeLevelConfig.levelNumber,
       gameState = controller.stateManager.currentState,
     )
+  }
+
+  fun onIntroRevealCue() {
+    soundPlayer.play(SoundCue.LEVEL_TRANSITION)
+  }
+
+  fun skipIntro() {
+    soundPlayer.play(SoundCue.BUTTON_CLICK)
+    completeIntro()
+  }
+
+  fun completeIntro() {
+    if (controller.stateManager.currentState != GameState.INTRO &&
+      controller.stateManager.currentState != GameState.INITIALIZING
+    ) {
+      return
+    }
+    if (!saveData.hasSeenIntro) {
+      saveData = saveData.copy(hasSeenIntro = true)
+      persistSaveData()
+    }
+    controller.stateManager.finishIntro()
+    syncUiState()
   }
 
   fun onFrameTick(deltaSec: Float) {
@@ -213,6 +235,14 @@ class GameViewModel(
     }
   }
 
+  fun openAbout() {
+    soundPlayer.play(SoundCue.BUTTON_CLICK)
+    if (controller.stateManager.transitionToAbout()) {
+      soundPlayer.setAmbientActive(false)
+      syncUiState()
+    }
+  }
+
   fun returnToMainMenu() {
     soundPlayer.play(SoundCue.BUTTON_CLICK)
     controller.projectileController.clear()
@@ -224,6 +254,12 @@ class GameViewModel(
 
   fun navigateBack() {
     when (controller.stateManager.currentState) {
+      GameState.INTRO -> skipIntro()
+      GameState.ABOUT -> {
+        soundPlayer.play(SoundCue.BUTTON_CLICK)
+        controller.stateManager.exitAbout()
+        syncUiState()
+      }
       GameState.SETTINGS -> {
         soundPlayer.play(SoundCue.BUTTON_CLICK)
         val restored = controller.stateManager.exitSettings()
@@ -302,7 +338,10 @@ class GameViewModel(
     soundPlayer.play(SoundCue.BUTTON_CLICK)
     viewModelScope.launch {
       val preservedSettings = settingsManager.currentSettings
-      val fresh = saveManager.resetProgressionPreservingSettings(preservedSettings)
+      val fresh = saveManager.resetProgressionPreservingSettings(
+        currentSettings = preservedSettings,
+        hasSeenIntro = saveData.hasSeenIntro,
+      )
       saveData = fresh
       controller.scoreManager.resetAllStats()
       _uiState.update { it.copy(showResetConfirmation = false) }
@@ -343,9 +382,7 @@ class GameViewModel(
   private fun handleGameplayEvent(event: GameplayEvent) {
     when (event) {
       is GameplayEvent.LevelStarted -> Unit
-      is GameplayEvent.PinLaunched -> {
-        soundPlayer.play(SoundCue.PIN_LAUNCH)
-      }
+      is GameplayEvent.PinLaunched -> soundPlayer.play(SoundCue.PIN_LAUNCH)
       is GameplayEvent.PinAttached -> {
         soundPlayer.play(SoundCue.PIN_ATTACH)
         hapticsPlayer.onAttach()
@@ -414,6 +451,8 @@ class GameViewModel(
     _uiState.update { prev ->
       prev.copy(
         gameState = controller.stateManager.currentState,
+        isFirstLaunchIntro = isFirstLaunchIntroSession,
+        hasSeenIntro = saveData.hasSeenIntro,
         currentLevel = if (controller.stateManager.currentState == GameState.MAIN_MENU) {
           saveData.currentLevel
         } else {
