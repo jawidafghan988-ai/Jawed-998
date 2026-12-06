@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="obsidian_bg">#FF080A0D</color>
+    <color name="obsidian_surface">#FF11151B</color>
+    <color name="primary_white">#FFF5F7FA</color>
+    <color name="accent_cyan">#FF39DFC2</color>
+    <color name="failure_red">#FFFF5353</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

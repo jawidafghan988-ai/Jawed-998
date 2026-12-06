@@ -1,0 +1,6 @@
+{
+  "name": "AA Rotation",
+  "description": "Minimalist cyber-monochrome precision arcade game where you launch pins into a rotating core across 100+ handcrafted and deterministic levels.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
